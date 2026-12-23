@@ -4,6 +4,5 @@ export function gallerySpanClass(projects: { span?: string }[], index: number) {
   const project = projects[index];
   if (project.span === 'wide') return 'lg:col-span-2';
   if (project.span === 'tall') return 'lg:row-span-2';
-  const totalUnits = projects.reduce((n, p) => n + (p.span ? 2 : 1), 0);
-  return index === projects.length - 1 && totalUnits % 3 === 2 ? 'lg:col-span-2' : '';
+  return '';
 }

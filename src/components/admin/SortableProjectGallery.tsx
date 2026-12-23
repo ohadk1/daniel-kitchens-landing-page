@@ -45,6 +45,24 @@ function Category({ index, ...props }: Props & { index: number }) {
           <IconButton label={`מחיקת ${project.title}`} className="text-red-700" onClick={() => props.onRemove(index)}><Trash2 className="h-4 w-4" /></IconButton>
         </div>
       </div>
+      <label className="absolute top-16 start-3 flex items-center gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 text-xs text-kitchen-ink shadow-sm">
+        גודל הכרטיס
+        <select
+          aria-label={`גודל הכרטיס של ${project.title || 'גלריה חדשה'}`}
+          value={project.span ?? 'normal'}
+          onChange={(event) => {
+            const value = event.target.value;
+            props.onChange(props.projects.map((entry, i) => i === index
+              ? { ...entry, span: value === 'wide' || value === 'tall' ? value : undefined }
+              : entry));
+          }}
+          className="min-w-24 rounded-lg border border-kitchen-line bg-white px-2 py-1.5 text-sm outline-none focus:border-kitchen-wood"
+        >
+          <option value="normal">מלבן רגיל</option>
+          <option value="wide">רחב — לרוחב</option>
+          <option value="tall">גבוה — לאורך</option>
+        </select>
+      </label>
     </li>
   );
 }
