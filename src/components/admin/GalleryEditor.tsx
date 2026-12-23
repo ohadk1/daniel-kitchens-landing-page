@@ -10,11 +10,8 @@ import { galleryIssues, newGallerySlug, validGallerySlug } from './galleryValida
 /** Paragraphs are edited as one block of text and split on blank lines — an array
  *  editor for prose is more machinery than the job needs. */
 const toText = (paragraphs: string[]) => paragraphs.join('\n\n');
-const toParagraphs = (text: string) =>
-  text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
+// Preserve every keystroke; trimming belongs to save-time validation, not typing.
+const toParagraphs = (text: string) => text.split('\n\n');
 
 const move = <T,>(list: T[], from: number, to: number): T[] => {
   if (to < 0 || to >= list.length) return list;
