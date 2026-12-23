@@ -7,12 +7,14 @@ import GalleryEditor from './GalleryEditor';
 import HeroPicker from './HeroPicker';
 import { Button, IconButton } from './ui';
 import type { PreparedImage } from './imageProcessing';
+import { parseContent } from '@/lib/admin/content';
+import { newGallerySlug } from './galleryValidation';
 
 /** Files prepared during this session, keyed by filename, waiting to be committed. */
 export type Pending = Map<string, PreparedImage>;
 
 const emptyProject = (): StoredProject => ({
-  slug: '',
+  slug: newGallerySlug(),
   title: '',
   subtitle: '',
   excerpt: '',
@@ -67,6 +69,8 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
     setStatus(null);
 
     try {
+      // Reject incomplete fields before spending time uploading any photographs.
+      const validatedContent = parseContent(content);
       /* Images go up one at a time as loose blobs — one request carrying all of them
          would blow past the body limit — and the save turns them into a single commit. */
       const added: { file: string; sha: string }[] = [];
@@ -91,7 +95,7 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
       const response = await fetch('/api/admin/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, added, removed, message: 'עדכון גלריה מממשק הניהול' }),
+        body: JSON.stringify({ content: validatedContent, added, removed, message: 'עדכון גלריה מממשק הניהול' }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? 'השמירה נכשלה');

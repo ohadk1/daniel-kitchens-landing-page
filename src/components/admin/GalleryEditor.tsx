@@ -5,6 +5,7 @@ import { ArrowRight, ImagePlus, Star, Trash2 } from 'lucide-react';
 import type { StoredProject } from '@/lib/admin/content';
 import { prepareImage, type PreparedImage } from './imageProcessing';
 import { Button, Field, IconButton, TextArea, TextInput } from './ui';
+import { galleryIssues, newGallerySlug, validGallerySlug } from './galleryValidation';
 
 /** Paragraphs are edited as one block of text and split on blank lines — an array
  *  editor for prose is more machinery than the job needs. */
@@ -98,6 +99,16 @@ export default function GalleryEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showIssues, setShowIssues] = useState(false);
+  const issues = galleryIssues(project);
+  const finishEditing = () => {
+    if (issues.length) {
+      setShowIssues(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    onClose();
+  };
 
   const set = <K extends keyof StoredProject>(key: K, value: StoredProject[K]) =>
     onChange({ ...project, [key]: value });
@@ -157,6 +168,15 @@ export default function GalleryEditor({
         {project.title || 'גלריה חדשה'}
       </h1>
 
+      {showIssues && issues.length > 0 && (
+        <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p className="font-medium">יש להשלים כמה פרטים לפני הפרסום:</p>
+          <ul className="mt-2 list-inside list-disc space-y-1">
+            {issues.map((issue) => <li key={issue}>{issue}</li>)}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-7 space-y-6 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
         <Field label="שם הגלריה" hint="מופיע ככותרת בעמוד הגלריה ועל הכרטיס בדף הבית.">
           <TextInput
@@ -168,15 +188,25 @@ export default function GalleryEditor({
 
         <Field
           label="כתובת הדף"
-          hint="באותיות אנגליות קטנות ומקפים בלבד. זה מה שמופיע בשורת הכתובת: /kitchens/smoked"
+          hint="הכתובת נוצרת אוטומטית. אפשר לשנות לאנגלית, למשל modern-kitchen. שם הגלריה עצמה יכול להיות בעברית."
         >
           <TextInput
             value={project.slug}
             dir="ltr"
             onChange={(event) => set('slug', event.target.value.toLowerCase().trim())}
             placeholder="smoked"
+            aria-invalid={!validGallerySlug(project.slug)}
+            maxLength={60}
           />
         </Field>
+        {!validGallerySlug(project.slug) && (
+          <div className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+            <p>הכתובת אינה תקינה. יש להזין למשל test במקום טקסט בעברית.</p>
+            <Button type="button" className="mt-2" onClick={() => set('slug', newGallerySlug())}>
+              צור כתובת אוטומטית
+            </Button>
+          </div>
+        )}
 
         <Field label="כותרת משנה" hint="שורה אחת מתחת לשם, על הכרטיס ובראש עמוד הגלריה.">
           <TextInput
@@ -351,7 +381,7 @@ export default function GalleryEditor({
       </section>
 
       <div className="mt-8">
-        <Button tone="primary" onClick={onClose}>
+        <Button tone="primary" onClick={finishEditing} disabled={busy}>
           סיימתי — חזרה לרשימה
         </Button>
         <p className="mt-2 text-xs text-kitchen-muted">
