@@ -7,21 +7,10 @@ import SectionReveal from '@/components/SectionReveal';
 import ProjectCard from './ProjectCard';
 import { fadeIn, fadeUp, stagger, viewportOnce } from '@/lib/animations';
 import { gallery } from '@/data/content';
-import { kitchenProjects, type Project } from '@/data/projects';
+import { kitchenProjects } from '@/data/projects';
 import { whatsappUrl } from '@/data/site';
 
-/** Column cells each tile eats on the 3-column desktop grid. */
-const units = (project: Project) => (project.span ? 2 : 1);
-const totalUnits = kitchenProjects.reduce((n, p) => n + units(p), 0);
-/** 11 units over 3 columns leaves one hole in the last row — widen the last plain tile. */
-const widenLast = totalUnits % 3 === 2;
-
-function spanClass(project: Project, isLast: boolean) {
-  if (project.span === 'wide') return 'lg:col-span-2';
-  if (project.span === 'tall') return 'lg:row-span-2';
-  if (isLast && widenLast) return 'lg:col-span-2';
-  return '';
-}
+import { galleryGridClass, gallerySpanClass } from './galleryLayout';
 
 export default function ProjectGallery() {
   const reduced = useStillMotion();
@@ -43,13 +32,13 @@ export default function ProjectGallery() {
           initial="hidden"
           whileInView="show"
           viewport={viewportOnce}
-          className="mt-12 lg:mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 lg:grid-flow-dense auto-rows-[240px] sm:auto-rows-[280px] lg:auto-rows-[300px] gap-4 lg:gap-6"
+          className={`mt-12 lg:mt-16 ${galleryGridClass}`}
         >
           {kitchenProjects.map((project, index) => (
             <motion.div
               key={project.slug}
               variants={reduced ? fadeIn : fadeUp}
-              className={spanClass(project, index === kitchenProjects.length - 1)}
+              className={gallerySpanClass(kitchenProjects, index)}
             >
               <ProjectCard project={project} index={index} />
             </motion.div>

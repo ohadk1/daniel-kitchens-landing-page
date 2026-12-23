@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowRight, LogOut, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, LogOut, Plus } from 'lucide-react';
 import type { StoredContent, StoredProject } from '@/lib/admin/content';
 import GalleryEditor from './GalleryEditor';
 import HeroPicker from './HeroPicker';
-import { Button, IconButton } from './ui';
+import SortableProjectGallery from './SortableProjectGallery';
+import { Button } from './ui';
 import type { PreparedImage } from './imageProcessing';
 import { parseContent } from '@/lib/admin/content';
 import { galleryIssues, newGallerySlug } from './galleryValidation';
@@ -23,14 +24,6 @@ const emptyProject = (): StoredProject => ({
   cover: '',
   images: [],
 });
-
-const move = <T,>(list: T[], from: number, to: number): T[] => {
-  if (to < 0 || to >= list.length) return list;
-  const next = [...list];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-};
 
 export default function AdminApp({ initial }: { initial: StoredContent }) {
   const [content, setContent] = useState<StoredContent>(initial);
@@ -163,7 +156,7 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
   }
 
   return (
-    <main dir="rtl" className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <main dir="rtl" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl text-kitchen-ink">ניהול הגלריה</h1>
@@ -184,62 +177,10 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
           <p className="text-xs text-kitchen-muted">הסדר כאן הוא הסדר באתר</p>
         </div>
 
-        <ul className="mt-3 space-y-2">
-          {content.projects.map((project, index) => (
-            <li
-              key={project.slug || `new-${index}`}
-              className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm"
-            >
-              <span className="w-5 shrink-0 text-center text-sm tabular-nums text-kitchen-muted">
-                {index + 1}
-              </span>
-
-              <div className="flex shrink-0 flex-col gap-1">
-                <IconButton
-                  label="הזזה למעלה"
-                  disabled={index === 0}
-                  onClick={() =>
-                    update({ ...content, projects: move(content.projects, index, index - 1) })
-                  }
-                >
-                  ↑
-                </IconButton>
-                <IconButton
-                  label="הזזה למטה"
-                  disabled={index === content.projects.length - 1}
-                  onClick={() =>
-                    update({ ...content, projects: move(content.projects, index, index + 1) })
-                  }
-                >
-                  ↓
-                </IconButton>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setEditing(index)}
-                className="min-w-0 flex-1 text-right"
-              >
-                <span className="block truncate font-medium text-kitchen-ink">
-                  {project.title || 'גלריה ללא שם'}
-                </span>
-                <span className="block truncate text-xs text-kitchen-muted">
-                  {project.images.length} תמונות · {project.subtitle || 'ללא כותרת משנה'}
-                </span>
-              </button>
-
-              <Button onClick={() => setEditing(index)}>עריכה</Button>
-
-              <IconButton
-                label={`מחיקת ${project.title || 'הגלריה'}`}
-                className="text-red-700"
-                onClick={() => removeGallery(index)}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-2 text-sm text-kitchen-muted">גררו בעזרת הידית כדי לשנות את סדר קטגוריות המטבחים. הפריסה ותמונות השער תואמות לאתר.</p>
+        <SortableProjectGallery projects={content.projects} previews={previews}
+          onChange={(projects) => update({ ...content, projects })}
+          onEdit={setEditing} onRemove={removeGallery} />
 
         <Button
           className="mt-3"
