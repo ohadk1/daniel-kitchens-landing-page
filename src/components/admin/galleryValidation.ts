@@ -15,6 +15,7 @@ export function galleryIssues(project: StoredProject): string[] {
   }
   if (!project.subtitle.trim()) issues.push('יש למלא כותרת משנה.');
   if (!project.excerpt.trim()) issues.push('יש למלא תיאור קצר.');
+  if (!project.body.some((paragraph) => paragraph.trim())) issues.push('חסר תיאור מלא.');
   for (const [name, rows] of [['מפרט', project.specs], ['קרדיטים', project.credits ?? []]] as const) {
     rows.forEach((row, i) => {
       if (Boolean(row.label.trim()) !== Boolean(row.value.trim())) {

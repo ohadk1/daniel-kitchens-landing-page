@@ -12,6 +12,7 @@ import { commitFiles, type FileWrite } from '@/lib/admin/github';
 import { isSignedIn } from '@/lib/admin/guard';
 
 interface SaveBody {
+  allowIncomplete?: boolean;
   content?: unknown;
   /** Blobs created by /api/admin/image that this save should add to the tree. */
   added?: { file?: unknown; sha?: unknown }[];
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
 
   let content;
   try {
-    content = parseContent(body.content);
+    content = parseContent(body.content, body.allowIncomplete === true);
   } catch (error) {
     if (isInvalidContent(error)) {
       return NextResponse.json({ error: (error as Error).message }, { status: 422 });

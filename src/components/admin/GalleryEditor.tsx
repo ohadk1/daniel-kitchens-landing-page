@@ -44,12 +44,12 @@ function RowEditor({
 
       <div className="space-y-2">
         {rows.map((row, index) => (
-          <div key={index} className="flex gap-2">
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
             <TextInput
               value={row.label}
               placeholder="שם השדה"
               aria-label={`${legend}: שם השדה ${index + 1}`}
-              className="w-36 shrink-0"
+              className="min-w-0"
               onChange={(event) =>
                 onChange(rows.map((r, i) => (i === index ? { ...r, label: event.target.value } : r)))
               }
@@ -57,6 +57,7 @@ function RowEditor({
             <TextInput
               value={row.value}
               placeholder="הערך"
+              className="min-w-0"
               aria-label={`${legend}: ערך ${index + 1}`}
               onChange={(event) =>
                 onChange(rows.map((r, i) => (i === index ? { ...r, value: event.target.value } : r)))
@@ -99,14 +100,8 @@ export default function GalleryEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [showIssues, setShowIssues] = useState(false);
   const issues = galleryIssues(project);
   const finishEditing = () => {
-    if (issues.length) {
-      setShowIssues(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     onClose();
   };
 
@@ -168,9 +163,9 @@ export default function GalleryEditor({
         {project.title || 'גלריה חדשה'}
       </h1>
 
-      {showIssues && issues.length > 0 && (
+      {issues.length > 0 && (
         <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-medium">יש להשלים כמה פרטים לפני הפרסום:</p>
+          <p className="font-medium">פרטים שעדיין חסרים — ניתן לאשר פרסום בלעדיהם במסך השמירה:</p>
           <ul className="mt-2 list-inside list-disc space-y-1">
             {issues.map((issue) => <li key={issue}>{issue}</li>)}
           </ul>

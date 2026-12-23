@@ -38,10 +38,10 @@ const fail = (message: string): never => {
   throw new InvalidContent(message);
 };
 
-const str = (value: unknown, field: string, max = 400): string => {
+const str = (value: unknown, field: string, max = 400, allowEmpty = false): string => {
   if (typeof value !== 'string') fail(`${field} חייב להיות טקסט`);
   const trimmed = (value as string).trim();
-  if (!trimmed) fail(`${field} לא יכול להיות ריק`);
+  if (!trimmed && !allowEmpty) fail(`${field} לא יכול להיות ריק`);
   if (trimmed.length > max) fail(`${field} ארוך מדי`);
   return trimmed;
 };
@@ -54,26 +54,26 @@ const strList = (value: unknown, field: string, max = 4000): string[] => {
     .map((entry) => (entry.length > max ? fail(`${field} ארוך מדי`) : entry));
 };
 
-const rows = (value: unknown, field: string): { label: string; value: string }[] => {
+const rows = (value: unknown, field: string, allowEmpty = false): { label: string; value: string }[] => {
   if (!Array.isArray(value)) fail(`${field} חייב להיות רשימה`);
   return (value as Record<string, unknown>[])
     .filter((row) => row && (String(row.label ?? '').trim() || String(row.value ?? '').trim()))
     .map((row) => ({
-      label: str(row.label, `${field}: כותרת`, 60),
-      value: str(row.value, `${field}: ערך`, 200),
+      label: str(row.label, `${field}: כותרת`, 60, allowEmpty),
+      value: str(row.value, `${field}: ערך`, 200, allowEmpty),
     }));
 };
 
-const images = (value: unknown, field: string): StoredImage[] => {
+const images = (value: unknown, field: string, allowEmpty = false): StoredImage[] => {
   if (!Array.isArray(value)) fail(`${field} חייב להיות רשימה`);
   return (value as Record<string, unknown>[]).map((image) => {
     const file = str(image?.file, `${field}: קובץ`, 120);
     if (!IMAGE_FILE.test(file)) fail(`שם קובץ לא תקין: ${file}`);
-    return { file, alt: str(image?.alt, `${field}: תיאור תמונה`, 300) };
+    return { file, alt: str(image?.alt, `${field}: תיאור תמונה`, 300, allowEmpty) };
   });
 };
 
-export function parseContent(input: unknown): StoredContent {
+export function parseContent(input: unknown, allowIncomplete = false): StoredContent {
   const raw = input as Record<string, unknown>;
   if (!raw || typeof raw !== 'object') fail('תוכן לא תקין');
   if (!Array.isArray(raw.projects)) fail('חסרה רשימת גלריות');
@@ -83,8 +83,9 @@ export function parseContent(input: unknown): StoredContent {
     const slug = str(entry.slug, 'מזהה הגלריה', 60);
     if (!SLUG.test(slug)) fail(`מזהה לא תקין: ${slug}. מותר אותיות אנגליות קטנות, ספרות ומקף.`);
 
-    const title = str(entry.title, 'שם הגלריה', 80);
-    const frames = images(entry.images, `גלריה ${title}`);
+    const title = str(entry.title, 'שם הגלריה', 80, allowIncomplete) || 'גלריה ללא שם';
+    const frames = images(entry.images, `גלריה ${title}`, allowIncomplete)
+      .map((image) => ({ ...image, alt: image.alt || title }));
     if (frames.length === 0) fail(`בגלריה "${title}" חייבת להיות לפחות תמונה אחת`);
 
     const cover = str(entry.cover, `גלריה ${title}: תמונת שער`, 120);
@@ -92,16 +93,16 @@ export function parseContent(input: unknown): StoredContent {
       fail(`תמונת השער של "${title}" אינה אחת מתמונות הגלריה`);
     }
 
-    const credits = entry.credits === undefined ? [] : rows(entry.credits, `גלריה ${title}: קרדיטים`);
+    const credits = entry.credits === undefined ? [] : rows(entry.credits, `גלריה ${title}: קרדיטים`, allowIncomplete);
     const span = entry.span === 'wide' || entry.span === 'tall' ? entry.span : undefined;
 
     return {
       slug,
       title,
-      subtitle: str(entry.subtitle, `גלריה ${title}: כותרת משנה`, 160),
-      excerpt: str(entry.excerpt, `גלריה ${title}: תיאור קצר`, 400),
+      subtitle: str(entry.subtitle, `גלריה ${title}: כותרת משנה`, 160, allowIncomplete),
+      excerpt: str(entry.excerpt, `גלריה ${title}: תיאור קצר`, 400, allowIncomplete),
       body: strList(entry.body, `גלריה ${title}: תיאור מלא`),
-      specs: rows(entry.specs, `גלריה ${title}: מפרט`),
+      specs: rows(entry.specs, `גלריה ${title}: מפרט`, allowIncomplete),
       ...(credits.length ? { credits } : {}),
       cover,
       ...(span ? { span } : {}),
@@ -115,7 +116,8 @@ export function parseContent(input: unknown): StoredContent {
     seen.add(project.slug);
   }
 
-  const heroSlides = images(raw.heroSlides, 'תמונות ראש הדף');
+  const heroSlides = images(raw.heroSlides, 'תמונות ראש הדף', allowIncomplete)
+    .map((slide) => ({ ...slide, alt: slide.alt || 'מטבחי דניאל' }));
   if (heroSlides.length === 0) fail('חייבת להיות לפחות תמונה אחת בראש הדף');
 
   const known = new Set(projects.flatMap((project) => project.images.map((image) => image.file)));

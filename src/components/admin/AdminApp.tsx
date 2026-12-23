@@ -8,7 +8,7 @@ import HeroPicker from './HeroPicker';
 import { Button, IconButton } from './ui';
 import type { PreparedImage } from './imageProcessing';
 import { parseContent } from '@/lib/admin/content';
-import { newGallerySlug } from './galleryValidation';
+import { galleryIssues, newGallerySlug } from './galleryValidation';
 
 /** Files prepared during this session, keyed by filename, waiting to be committed. */
 export type Pending = Map<string, PreparedImage>;
@@ -65,12 +65,22 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
   }, [pending]);
 
   const save = async () => {
+    const warnings = content.projects.flatMap((project) =>
+      galleryIssues(project).map((issue) => `${project.title || 'גלריה ללא שם'}: ${issue}`),
+    );
+    content.heroSlides.forEach((slide, index) => {
+      if (!slide.alt.trim()) warnings.push(`תמונת ראש הדף ${index + 1}: חסר תיאור תמונה.`);
+    });
+    const allowIncomplete = warnings.length > 0;
+    if (allowIncomplete && !window.confirm(
+      `חסרים הפרטים הבאים:\n\n${warnings.map((warning) => `• ${warning}`).join('\n')}\n\nהאם בטוח שברצונך להעלות בכל זאת?\nפרטי טקסט חסרים יישארו ריקים; לשם ולתיאורי תמונות יינתן שם כללי. כתובת תקינה ותמונה אחת לפחות נדרשות לפרסום.\n\nאישור — העלאה בכל זאת. ביטול — חזרה לעריכה.`,
+    )) return;
     setSaving(true);
     setStatus(null);
 
     try {
       // Reject incomplete fields before spending time uploading any photographs.
-      const validatedContent = parseContent(content);
+      const validatedContent = parseContent(content, allowIncomplete);
       /* Images go up one at a time as loose blobs — one request carrying all of them
          would blow past the body limit — and the save turns them into a single commit. */
       const added: { file: string; sha: string }[] = [];
@@ -95,12 +105,13 @@ export default function AdminApp({ initial }: { initial: StoredContent }) {
       const response = await fetch('/api/admin/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: validatedContent, added, removed, message: 'עדכון גלריה מממשק הניהול' }),
+        body: JSON.stringify({ content: validatedContent, allowIncomplete, added, removed, message: 'עדכון גלריה מממשק הניהול' }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? 'השמירה נכשלה');
 
       setPending(new Map());
+      setContent(validatedContent);
       setRemoved([]);
       setDirty(false);
       setStatus({
