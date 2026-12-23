@@ -57,7 +57,7 @@ export function IconButton({
   label,
   className = '',
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: React.ComponentPropsWithRef<'button'> & { label: string }) {
   return (
     <button
       {...props}

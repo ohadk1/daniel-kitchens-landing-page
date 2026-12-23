@@ -1,25 +1,18 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ArrowRight, ImagePlus, Star, Trash2 } from 'lucide-react';
+import { ArrowRight, ImagePlus, Trash2 } from 'lucide-react';
 import type { StoredProject } from '@/lib/admin/content';
 import { prepareImage, type PreparedImage } from './imageProcessing';
 import { Button, Field, IconButton, TextArea, TextInput } from './ui';
 import { galleryIssues, newGallerySlug, validGallerySlug } from './galleryValidation';
+import SortableGalleryImages from './SortableGalleryImages';
 
 /** Paragraphs are edited as one block of text and split on blank lines — an array
  *  editor for prose is more machinery than the job needs. */
 const toText = (paragraphs: string[]) => paragraphs.join('\n\n');
 // Preserve every keystroke; trimming belongs to save-time validation, not typing.
 const toParagraphs = (text: string) => text.split('\n\n');
-
-const move = <T,>(list: T[], from: number, to: number): T[] => {
-  if (to < 0 || to >= list.length) return list;
-  const next = [...list];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-};
 
 type Rows = { label: string; value: string }[];
 
@@ -282,7 +275,7 @@ export default function GalleryEditor({
 
         <p className="mt-1.5 text-xs text-kitchen-muted">
           התמונות מוקטנות ומומרות אוטומטית. הראשונה ברשימה היא זו שנפתחת ראשונה בעמוד;
-          הכוכב מסמן את תמונת השער.
+          הכוכב מסמן את תמונת השער. גררו בעזרת ידית הגרירה כדי לשנות את הסדר. התצוגה והסדר תואמים לגלריה באתר.
         </p>
 
         {error && (
@@ -291,79 +284,14 @@ export default function GalleryEditor({
           </p>
         )}
 
-        <ul className="mt-4 space-y-2">
-          {project.images.map((image, index) => (
-            <li key={image.file} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element -- blob previews cannot go through the image optimizer */}
-              <img
-                src={srcOf(image.file)}
-                alt=""
-                className="h-20 w-28 shrink-0 rounded-lg bg-kitchen-section object-cover"
-              />
-
-              <div className="min-w-0 flex-1">
-                <TextInput
-                  value={image.alt}
-                  placeholder="מה רואים בתמונה"
-                  aria-label={`תיאור תמונה ${index + 1}`}
-                  onChange={(event) =>
-                    set(
-                      'images',
-                      project.images.map((entry, i) =>
-                        i === index ? { ...entry, alt: event.target.value } : entry,
-                      ),
-                    )
-                  }
-                />
-                <p className="mt-1 truncate text-[11px] text-kitchen-muted" dir="ltr">
-                  {image.file}
-                  {previews[image.file] ? ' · חדשה, טרם נשמרה' : ''}
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-col gap-1">
-                <div className="flex gap-1">
-                  <IconButton
-                    label="הזזה למעלה"
-                    disabled={index === 0}
-                    onClick={() => set('images', move(project.images, index, index - 1))}
-                  >
-                    ↑
-                  </IconButton>
-                  <IconButton
-                    label="הזזה למטה"
-                    disabled={index === project.images.length - 1}
-                    onClick={() => set('images', move(project.images, index, index + 1))}
-                  >
-                    ↓
-                  </IconButton>
-                </div>
-                <div className="flex gap-1">
-                  <IconButton
-                    label={
-                      project.cover === image.file ? 'זו תמונת השער' : 'הגדרה כתמונת שער'
-                    }
-                    className={project.cover === image.file ? 'text-kitchen-wood' : ''}
-                    onClick={() => set('cover', image.file)}
-                  >
-                    <Star
-                      className="h-4 w-4"
-                      fill={project.cover === image.file ? 'currentColor' : 'none'}
-                      aria-hidden="true"
-                    />
-                  </IconButton>
-                  <IconButton
-                    label={`מחיקת תמונה ${index + 1}`}
-                    className="text-red-700"
-                    onClick={() => removeImage(index)}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </IconButton>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <SortableGalleryImages
+          images={project.images}
+          cover={project.cover}
+          srcOf={srcOf}
+          onChange={(images) => set('images', images)}
+          onCover={(file) => set('cover', file)}
+          onRemove={removeImage}
+        />
 
         {project.images.length === 0 && (
           <p className="mt-4 rounded-2xl border border-dashed border-kitchen-line p-6 text-center text-sm text-kitchen-muted">
