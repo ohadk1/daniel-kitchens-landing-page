@@ -103,6 +103,11 @@
         }
       ],
       "cover": "sahara-1.webp",
+      "coverFraming": {
+        "x": 50,
+        "y": 50,
+        "zoom": 1
+      },
       "span": "tall",
       "images": [
         {
@@ -160,6 +165,11 @@
         }
       ],
       "cover": "vintage-1.webp",
+      "coverFraming": {
+        "x": 68,
+        "y": 41,
+        "zoom": 1
+      },
       "span": "wide",
       "images": [
         {
@@ -723,35 +733,6 @@
         {
           "file": "6-4.webp",
           "alt": "תקריב הידית העגולה והחזית המחורצת"
-        }
-      ]
-    },
-    {
-      "slug": "choco",
-      "title": "שוקו",
-      "subtitle": "שודו שודו שדו",
-      "excerpt": "שושודשו שדושדוש שוד שו  ד  ד",
-      "body": [
-        "שודשושדשוששדגשסדדדדד"
-      ],
-      "specs": [
-        {
-          "label": "דדד  ד",
-          "value": "ד ד דדדד"
-        }
-      ],
-      "credits": [
-        {
-          "label": "ד ד ד דד",
-          "value": "דדדדד דדדד"
-        }
-      ],
-      "cover": "choco-0f937cd419.webp",
-      "span": "wide",
-      "images": [
-        {
-          "file": "choco-0f937cd419.webp",
-          "alt": "דד"
         }
       ]
     }
