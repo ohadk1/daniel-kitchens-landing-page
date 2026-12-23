@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -8,7 +9,7 @@ import { GripVertical, Pencil, Trash2, SlidersHorizontal } from 'lucide-react';
 import type { StoredProject } from '@/lib/admin/content';
 import ProjectCardVisual from '@/components/gallery/ProjectCardVisual';
 import { galleryGridClass, gallerySpanClass } from '@/components/gallery/galleryLayout';
-import { IconButton } from './ui';
+import { Button, IconButton } from './ui';
 
 type Props = {
   projects: StoredProject[];
@@ -30,6 +31,13 @@ function visual(project: StoredProject, previews: Props['previews']) {
 function Category({ index, ...props }: Props & { index: number }) {
   const project = props.projects[index];
   const [adjusting, setAdjusting] = useState(false);
+  const cardRef = useRef<HTMLButtonElement>(null);
+  const [previewRatio, setPreviewRatio] = useState(4 / 3);
+  const openAdjustment = () => {
+    const bounds = cardRef.current?.getBoundingClientRect();
+    if (bounds?.height) setPreviewRatio(bounds.width / bounds.height);
+    setAdjusting(true);
+  };
   const framing = project.coverFraming ?? { x: 50, y: 50, zoom: 1 };
   const setFraming = (next: typeof framing) => props.onChange(props.projects.map((entry, i) =>
     i === index ? { ...entry, coverFraming: next } : entry));
@@ -37,7 +45,7 @@ function Category({ index, ...props }: Props & { index: number }) {
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.25 : 1 }}
       className={`group relative isolate overflow-hidden rounded-2xl bg-kitchen-deep ${gallerySpanClass(props.projects, index)}`}>
-      <button type="button" onClick={() => props.onEdit(index)} aria-label={`עריכת ${project.title || 'גלריה חדשה'}`}
+      <button ref={cardRef} type="button" onClick={() => props.onEdit(index)} aria-label={`עריכת ${project.title || 'גלריה חדשה'}`}
         className="relative block h-full w-full text-start">
         {project.cover ? <ProjectCardVisual project={visual(project, props.previews)} /> : <span className="block p-6">{project.title || 'גלריה חדשה — הוספת תמונות'}</span>}
       </button>
@@ -47,7 +55,7 @@ function Category({ index, ...props }: Props & { index: number }) {
           <IconButton ref={setActivatorNodeRef} {...attributes} {...listeners} label={`גרירת קטגוריית ${project.title}`}
             className="touch-none cursor-grab active:cursor-grabbing"><GripVertical className="h-4 w-4" /></IconButton>
           <IconButton label={`עריכת ${project.title}`} onClick={() => props.onEdit(index)}><Pencil className="h-4 w-4" /></IconButton>
-          <IconButton label={`התאמת תמונת ${project.title}`} aria-expanded={adjusting} onClick={() => setAdjusting(!adjusting)}><SlidersHorizontal className="h-4 w-4" /></IconButton>
+          <IconButton label={`התאמת תמונת ${project.title}`} aria-expanded={adjusting} onClick={openAdjustment}><SlidersHorizontal className="h-4 w-4" /></IconButton>
           <IconButton label={`מחיקת ${project.title}`} className="text-red-700" onClick={() => props.onRemove(index)}><Trash2 className="h-4 w-4" /></IconButton>
         </div>
       </div>
@@ -69,28 +77,45 @@ function Category({ index, ...props }: Props & { index: number }) {
           <option value="tall">גבוה — לאורך</option>
         </select>
       </label>
-      {adjusting && (
-        <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 p-3 text-xs text-kitchen-ink shadow-lg">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="font-medium">התאמת התמונה</span>
-            <button type="button" onClick={() => setFraming({ x: 50, y: 50, zoom: 1 })} className="underline">איפוס</button>
-            <button type="button" onClick={() => setAdjusting(false)} className="font-medium">סיום</button>
-          </div>
-          {([
-            ['zoom', 'הגדלה והקטנה', 0.5, 3, 0.05],
-            ['x', 'ימינה ושמאלה', 0, 100, 1],
-            ['y', 'למעלה ולמטה', 0, 100, 1],
-          ] as const).map(([key, label, min, max, step]) => (
-            <label key={key} className="grid grid-cols-[6rem_minmax(0,1fr)_2.5rem] items-center gap-2 py-1">
-              <span>{label}</span>
-              <input type="range" dir="ltr" aria-label={`${label} — ${project.title}`} min={min} max={max} step={step}
-                value={framing[key]} onChange={(event) => setFraming({ ...framing, [key]: Number(event.target.value) })}
-                className="h-5 w-full min-w-0 accent-kitchen-wood" />
-              <output dir="ltr">{Math.round(key === 'zoom' ? framing[key] * 100 : framing[key])}%</output>
-            </label>
-          ))}
-        </div>
-      )}
+      <Dialog.Root open={adjusting} onOpenChange={setAdjusting}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-sm" />
+          <Dialog.Content dir="rtl" className="fixed top-1/2 left-1/2 z-[101] max-h-[92svh] w-[calc(100%-2rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-kitchen-light p-4 shadow-2xl sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <Dialog.Title className="font-display text-lg text-kitchen-ink">התאמת תמונת {project.title}</Dialog.Title>
+              <Dialog.Close asChild><Button>סיום</Button></Dialog.Close>
+            </div>
+            <Dialog.Description className="mb-4 text-sm text-kitchen-muted">הזיזו והגדילו את התמונה בעזרת הפקדים. המסגרת מוצגת באותן פרופורציות כמו הכרטיס שבחרתם, בלי פקדים שמסתירים אותה.</Dialog.Description>
+            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_250px]">
+              <div className="flex min-w-0 justify-center rounded-xl bg-kitchen-section p-2">
+                <div className="relative overflow-hidden rounded-xl bg-kitchen-deep"
+                  style={{ aspectRatio: previewRatio, width: `min(100%, ${58 * previewRatio}svh)` }}>
+                  {project.cover && <ProjectCardVisual project={visual(project, props.previews)} />}
+                </div>
+              </div>
+              <div className="space-y-5 rounded-xl bg-white p-4 text-sm text-kitchen-ink">
+                {([
+                  ['zoom', 'הגדלה והקטנה', 0.5, 3, 0.05],
+                  ['x', 'ימינה ושמאלה', 0, 100, 1],
+                  ['y', 'למעלה ולמטה', 0, 100, 1],
+                ] as const).map(([key, label, min, max, step]) => (
+                  <label key={key} className="block">
+                    <span className="mb-2 flex items-center justify-between gap-2">
+                      <span>{label}</span>
+                      <output dir="ltr">{Math.round(key === 'zoom' ? framing[key] * 100 : framing[key])}%</output>
+                    </span>
+                    <input type="range" dir="ltr" aria-label={`${label} — ${project.title}`} min={min} max={max} step={step}
+                      value={framing[key]} onChange={(event) => setFraming({ ...framing, [key]: Number(event.target.value) })}
+                      className="h-6 w-full accent-kitchen-wood" />
+                  </label>
+                ))}
+                <Button onClick={() => setFraming({ x: 50, y: 50, zoom: 1 })} className="w-full">איפוס למצב המקורי</Button>
+                <p className="text-xs text-kitchen-muted">בסיום לחצו על „שמירה ופרסום” במסך הראשי.</p>
+              </div>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </li>
   );
 }
