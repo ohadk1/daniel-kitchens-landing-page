@@ -7,6 +7,8 @@ export interface StoredImage {
   alt: string;
 }
 
+export interface CoverFraming { x: number; y: number; zoom: number }
+
 export interface StoredProject {
   slug: string;
   title: string;
@@ -16,6 +18,7 @@ export interface StoredProject {
   specs: { label: string; value: string }[];
   credits?: { label: string; value: string }[];
   cover: string;
+  coverFraming?: CoverFraming;
   span?: 'wide' | 'tall';
   images: StoredImage[];
 }
@@ -95,6 +98,17 @@ export function parseContent(input: unknown, allowIncomplete = false): StoredCon
 
     const credits = entry.credits === undefined ? [] : rows(entry.credits, `גלריה ${title}: קרדיטים`, allowIncomplete);
     const span = entry.span === 'wide' || entry.span === 'tall' ? entry.span : undefined;
+    let coverFraming: CoverFraming | undefined;
+    if (entry.coverFraming !== undefined) {
+      const frame = entry.coverFraming as Record<string, unknown> | null;
+      const bounded = (value: unknown, min: number, max: number): number => {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+          fail(`גלריה ${title}: התאמת תמונה אינה תקינה`);
+        }
+        return value as number;
+      };
+      coverFraming = { x: bounded(frame?.x, 0, 100), y: bounded(frame?.y, 0, 100), zoom: bounded(frame?.zoom, 0.5, 3) };
+    }
 
     return {
       slug,
@@ -105,6 +119,7 @@ export function parseContent(input: unknown, allowIncomplete = false): StoredCon
       specs: rows(entry.specs, `גלריה ${title}: מפרט`, allowIncomplete),
       ...(credits.length ? { credits } : {}),
       cover,
+      ...(coverFraming ? { coverFraming } : {}),
       ...(span ? { span } : {}),
       images: frames,
     } satisfies StoredProject;

@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { Project } from '@/data/projects';
 
 export default function ProjectCardVisual({ project }: {
-  project: Pick<Project, 'title' | 'subtitle' | 'coverImage' | 'coverAlt'>;
+  project: Pick<Project, 'title' | 'subtitle' | 'coverImage' | 'coverAlt' | 'coverFraming'>;
 }) {
   return <>
       <Image
@@ -14,7 +14,12 @@ export default function ProjectCardVisual({ project }: {
         loading="lazy"
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         quality={80}
-        className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform group-hover:scale-105 group-focus-visible:scale-105"
+        style={project.coverFraming ? {
+          objectPosition: `${project.coverFraming.x}% ${project.coverFraming.y}%`,
+          transformOrigin: `${project.coverFraming.x}% ${project.coverFraming.y}%`,
+          transform: `scale(${project.coverFraming.zoom})`,
+        } : undefined}
+        className="object-cover"
       />
 
       {/* Scrim strength is constant at every breakpoint so the caption clears AA on any cover. */}

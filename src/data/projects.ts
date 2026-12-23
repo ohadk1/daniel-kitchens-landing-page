@@ -1,4 +1,5 @@
 import content from '../../content/projects.json';
+import type { CoverFraming } from '@/lib/admin/content';
 
 export interface ProjectImage {
   url: string;
@@ -23,6 +24,7 @@ export interface Project {
   /** The frame used for the card and the page hero. */
   coverImage: string;
   coverAlt: string;
+  coverFraming?: CoverFraming;
   /** Bento layout weight — 'wide' and 'tall' tiles span two columns/rows on desktop. */
   span?: 'wide' | 'tall';
   images: ProjectImage[];
@@ -40,6 +42,7 @@ interface StoredProject {
   specs: { label: string; value: string }[];
   credits?: { label: string; value: string }[];
   cover: string;
+  coverFraming?: CoverFraming;
   span?: string;
   images: { file: string; alt: string }[];
 }
@@ -60,6 +63,7 @@ const toProject = (stored: StoredProject): Project => {
     specs: stored.specs,
     credits: stored.credits,
     coverImage,
+    coverFraming: stored.coverFraming,
     coverAlt: images.find((image) => image.url === coverImage)?.alt ?? images[0].alt,
     span: stored.span === 'wide' || stored.span === 'tall' ? stored.span : undefined,
     images,

@@ -36,3 +36,11 @@ assert.throws(() => parseContent({...draft, projects: [{...incomplete, slug: '..
 assert.throws(() => parseContent({...draft, projects: [{...incomplete, images: []}]}, true), /לפחות תמונה/);
 assert.throws(() => parseContent({...draft, projects: [{...incomplete, images: [{file: '../unsafe.webp', alt: ''}]}]}, true), /שם קובץ לא תקין/);
 console.log('PASS: strict validation, confirmed incomplete content, preserved partial rows, safe fallbacks and protected paths');
+const framed = structuredClone(content);
+framed.projects[0].coverFraming = { x: 15, y: 80, zoom: 1.75 };
+assert.deepEqual(parseContent(framed).projects[0].coverFraming, framed.projects[0].coverFraming);
+for (const invalid of [{x: -1, y: 50, zoom: 1}, {x: 50, y: 101, zoom: 1}, {x: 50, y: 50, zoom: 4}, {x: 50, y: 50, zoom: NaN}]) {
+  framed.projects[0].coverFraming = invalid;
+  assert.throws(() => parseContent(framed, true), /התאמת תמונה/);
+}
+console.log('PASS: cover zoom and position persist; invalid framing is rejected');

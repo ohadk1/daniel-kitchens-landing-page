@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Pencil, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Trash2, SlidersHorizontal } from 'lucide-react';
 import type { StoredProject } from '@/lib/admin/content';
 import ProjectCardVisual from '@/components/gallery/ProjectCardVisual';
 import { galleryGridClass, gallerySpanClass } from '@/components/gallery/galleryLayout';
@@ -23,11 +23,16 @@ function visual(project: StoredProject, previews: Props['previews']) {
     title: project.title || 'גלריה ללא שם', subtitle: project.subtitle,
     coverImage: previews[project.cover] ?? `/images/${project.cover}`,
     coverAlt: project.images.find((image) => image.file === project.cover)?.alt || project.title,
+    coverFraming: project.coverFraming,
   };
 }
 
 function Category({ index, ...props }: Props & { index: number }) {
   const project = props.projects[index];
+  const [adjusting, setAdjusting] = useState(false);
+  const framing = project.coverFraming ?? { x: 50, y: 50, zoom: 1 };
+  const setFraming = (next: typeof framing) => props.onChange(props.projects.map((entry, i) =>
+    i === index ? { ...entry, coverFraming: next } : entry));
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: project.slug });
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.25 : 1 }}
@@ -42,6 +47,7 @@ function Category({ index, ...props }: Props & { index: number }) {
           <IconButton ref={setActivatorNodeRef} {...attributes} {...listeners} label={`גרירת קטגוריית ${project.title}`}
             className="touch-none cursor-grab active:cursor-grabbing"><GripVertical className="h-4 w-4" /></IconButton>
           <IconButton label={`עריכת ${project.title}`} onClick={() => props.onEdit(index)}><Pencil className="h-4 w-4" /></IconButton>
+          <IconButton label={`התאמת תמונת ${project.title}`} aria-expanded={adjusting} onClick={() => setAdjusting(!adjusting)}><SlidersHorizontal className="h-4 w-4" /></IconButton>
           <IconButton label={`מחיקת ${project.title}`} className="text-red-700" onClick={() => props.onRemove(index)}><Trash2 className="h-4 w-4" /></IconButton>
         </div>
       </div>
@@ -63,6 +69,28 @@ function Category({ index, ...props }: Props & { index: number }) {
           <option value="tall">גבוה — לאורך</option>
         </select>
       </label>
+      {adjusting && (
+        <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/95 p-3 text-xs text-kitchen-ink shadow-lg">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="font-medium">התאמת התמונה</span>
+            <button type="button" onClick={() => setFraming({ x: 50, y: 50, zoom: 1 })} className="underline">איפוס</button>
+            <button type="button" onClick={() => setAdjusting(false)} className="font-medium">סיום</button>
+          </div>
+          {([
+            ['zoom', 'הגדלה והקטנה', 0.5, 3, 0.05],
+            ['x', 'ימינה ושמאלה', 0, 100, 1],
+            ['y', 'למעלה ולמטה', 0, 100, 1],
+          ] as const).map(([key, label, min, max, step]) => (
+            <label key={key} className="grid grid-cols-[6rem_minmax(0,1fr)_2.5rem] items-center gap-2 py-1">
+              <span>{label}</span>
+              <input type="range" dir="ltr" aria-label={`${label} — ${project.title}`} min={min} max={max} step={step}
+                value={framing[key]} onChange={(event) => setFraming({ ...framing, [key]: Number(event.target.value) })}
+                className="h-5 w-full min-w-0 accent-kitchen-wood" />
+              <output dir="ltr">{Math.round(key === 'zoom' ? framing[key] * 100 : framing[key])}%</output>
+            </label>
+          ))}
+        </div>
+      )}
     </li>
   );
 }
