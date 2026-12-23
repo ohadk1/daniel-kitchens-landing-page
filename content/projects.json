@@ -725,6 +725,23 @@
           "alt": "תקריב הידית העגולה והחזית המחורצת"
         }
       ]
+    },
+    {
+      "slug": "test",
+      "title": "טסט",
+      "subtitle": "טסט",
+      "excerpt": "טסט",
+      "body": [
+        "טסט"
+      ],
+      "specs": [],
+      "cover": "image-7fd3f451d3.webp",
+      "images": [
+        {
+          "file": "image-7fd3f451d3.webp",
+          "alt": "טסט"
+        }
+      ]
     }
   ],
   "heroSlides": [
